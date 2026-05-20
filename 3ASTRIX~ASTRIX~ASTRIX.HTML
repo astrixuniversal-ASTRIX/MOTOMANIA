@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>🐉 ASTRIX TRINITY · PERFECT EDITION</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #030603;
+      font-family: 'Courier New', 'Fira Code', monospace;
+      overflow: hidden;
+      height: 100vh;
+      color: #c0ffc0;
+    }
+
+    /* 3D canvas background */
+    #canvas-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* main dashboard: grid 3 columns */
+    .dashboard {
+      position: relative;
+      z-index: 10;
+      width: 98vw;
+      max-width: 1600px;
+      height: 94vh;
+      margin: 2vh auto;
+      background: rgba(5, 10, 5, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      border: 1px solid rgba(0, 255, 128, 0.3);
+      box-shadow: 0 0 48px rgba(0, 255, 128, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* header */
+    .head-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(0, 255, 128, 0.25);
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      background: linear-gradient(135deg, #8f8, #2f8);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: 1px;
+    }
+
+    button, .mini-btn {
+      background: #0f1a0f;
+      border: 1px solid #2f8;
+      color: #8f8;
+      padding: 5px 14px;
+      border-radius: 40px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1f3a1f;
+      box-shadow: 0 0 6px #2f8;
+    }
+
+    .status-badge {
+      font-size: 0.7rem;
+      background: #0a150a;
+      padding: 4px 12px;
+      border-radius: 40px;
+      border-left: 3px solid #2f8;
+    }
+
+    input {
+      background: #0c120c;
+      border: 1px solid #2a4a2a;
+      color: #cfc;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-family: monospace;
+      outline: none;
+    }
+
+    /* 3-COLUMN GRID */
+    .trinity-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 0.9fr;
+      gap: 8px;
+      flex: 1;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    /* panels common */
+    .panel {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      border-radius: 24px;
+      border: 1px solid #2c4c2c;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 8px 14px;
+      font-weight: bold;
+      border-bottom: 1px solid #2a5a2a;
+      background: #05150560;
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+    }
+
+    /* raw tail (left) */
+    #tailDisplay {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 0.65rem;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #020502;
+      color: #abfabf;
+      font-family: monospace;
+    }
+
+    /* middle: LOCALHOST CHAT (bubbles) */
+    #localhostChat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #030a03;
+    }
+
+    .chat-bubble {
+      max-width: 92%;
+      padding: 6px 12px;
+      border-radius: 18px;
+      font-size: 0.7rem;
+      line-height: 1.4;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .bubble-system {
+      background: #0a1a0a;
+      border-left: 4px solid #3f8;
+      align-self: flex-start;
+      color: #bfd;
+    }
+
+    .bubble-user-action {
+      background: #112211;
+      border-left: 4px solid #ffaa66;
+      align-self: flex-start;
+      color: #ffd9aa;
+    }
+
+    .bubble-file {
+      background: #0a2a1a;
+      border-left: 4px solid #88ffaa;
+      align-self: flex-start;
+      font-family: monospace;
+    }
+
+    .bubble-ai {
+      background: #1a2a2a;
+      border-right: 4px solid #88ffcc;
+      align-self: flex-end;
+      text-align: right;
+      color: #ccffcc;
+    }
+
+    .bubble-user-ai {
+      background: #1a2a1a;
+      border-right: 4px solid #8f8;
+      align-self: flex-end;
+      color: #dfd;
+    }
+
+    /* right panel: AI bridge */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      gap: 8px;
+    }
+
+    #chatMessages {
+      flex: 1;
+      overflow-y: auto;
+      background: #030903;
+      border-radius: 20px;
+      padding: 8px;
+      font-size: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-user, .msg-ai {
+      border-left: 3px solid;
+      padding: 5px 10px;
+      border-radius: 16px;
+      max-width: 95%;
+    }
+
+    .msg-user {
+      border-color: #2f8;
+      background: #0c180c;
+      align-self: flex-end;
+    }
+
+    .msg-ai {
+      border-color: #8f8;
+      background: #0a120a;
+      align-self: flex-start;
+    }
+
+    .input-line {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    #chatInput {
+      flex: 1;
+      font-size: 0.7rem;
+    }
+
+    .file-stats {
+      font-size: 0.6rem;
+      margin-left: 12px;
+      color: #8fa;
+    }
+
+    .tail-actions {
+      display: flex;
+      gap: 6px;
+      padding: 6px 12px;
+      border-top: 1px solid #1a3a1a;
+    }
+
+    .small-btn {
+      font-size: 0.55rem;
+      padding: 2px 8px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0a1a0a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2f8;
+      border-radius: 4px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+<div id="canvas-bg"></div>
+
+<div class="dashboard">
+  <div class="head-row">
+    <h1>🐉 ASTRIX TRINITY · PERFECT CORE</h1>
+    <button id="mountFolderBtn">📂 MOUNT CORE FOLDER</button>
+    <button id="refreshTailBtn">🔄 RESCAN FOLDER</button>
+    <div class="status-badge" id="mountStatus">⚡ UNMOUNTED</div>
+    <div class="file-stats" id="fileStats">📁 files: 0</div>
+    <div style="flex:1"></div>
+    <input type="password" id="geminiKey" placeholder="🔑 Gemini API Key (optional)" style="width:180px; font-size:0.6rem;">
+    <button id="clearMiddleChatBtn" class="small-btn" style="background:#1e2a1e;">🗑️ CLEAR MID CHAT</button>
+  </div>
+
+  <div class="trinity-grid">
+    <!-- LEFT : RAW DRAGON TAIL (eternal log) -->
+    <div class="panel">
+      <div class="panel-header">🐉 DRAGON TAIL · RAW ETERNITY</div>
+      <div id="tailDisplay"></div>
+      <div class="tail-actions">
+        <button id="clearTailBtn" class="small-btn">🗑️ CLEAR TAIL (UI)</button>
+        <span style="flex:1; font-size:0.55rem;">⌨️ every click · key · file → logged</span>
+      </div>
+    </div>
+
+    <!-- MIDDLE : LOCALHOST CHAT (all events + AI + user actions as bubbles) -->
+    <div class="panel">
+      <div class="panel-header">💬 LOCALHOST CHAT · LIVE FEED</div>
+      <div id="localhostChat"></div>
+    </div>
+
+    <!-- RIGHT : AI BRIDGE (Gemini + voice + conversation) -->
+    <div class="panel">
+      <div class="panel-header">🧠 OUTSIDE AI · NEURAL BRIDGE</div>
+      <div class="ai-chat-area">
+        <div id="chatMessages">
+          <div class="msg-ai">🐉 Trinity online. Mount a folder, speak or type. I see your every action in localhost chat.</div>
+        </div>
+        <div class="input-line">
+          <input type="text" id="chatInput" placeholder="Ask AI or command..." autocomplete="off">
+          <button id="sendChatBtn" class="send-btn">➤ SEND</button>
+          <button id="voiceInputBtn" class="voice-btn">🎤 VOICE</button>
+          <button id="speakToggleBtn" class="voice-btn" title="Toggle speech">🔊</button>
+        </div>
+        <div style="font-size:0.55rem; padding:4px; color:#6f6;">🌐 Gemini AI | speech | auto-captures everything (safe throttling)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  // ---------- 3D DRAGON ATMOSPHERE ----------
+  const container = document.getElementById('canvas-bg');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x020502);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(26, 20, 48);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  container.appendChild(renderer.domElement);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.7;
+  controls.enableZoom = false;
+  controls.enablePan = false;
+
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, emissive: 0x442200, emissiveIntensity: 0.5 });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(2.8, 32, 32), coreMat);
+  scene.add(core);
+  const wireframeSphere = new THREE.Mesh(new THREE.SphereGeometry(4.2, 24, 24), new THREE.MeshBasicMaterial({ color: 0x22ff88, wireframe: true, transparent: true, opacity: 0.2 }));
+  scene.add(wireframeSphere);
+  const hgGeo = new THREE.CylinderGeometry(5.5, 0.5, 12, 24, 1, true);
+  const hgMat = new THREE.MeshStandardMaterial({ color: 0x88ffaa, wireframe: true, emissive: 0x116611, transparent: true, opacity: 0.4 });
+  const hourglassTop = new THREE.Mesh(hgGeo, hgMat);
+  hourglassTop.position.y = 7;
+  scene.add(hourglassTop);
+  const hourglassBot = new THREE.Mesh(hgGeo, hgMat);
+  hourglassBot.position.y = -7;
+  hourglassBot.rotation.x = Math.PI;
+  scene.add(hourglassBot);
+  const ambient = new THREE.AmbientLight(0x224422);
+  scene.add(ambient);
+  const dirLight = new THREE.DirectionalLight(0xaaffaa, 0.8);
+  dirLight.position.set(10, 20, 5);
+  scene.add(dirLight);
+
+  function animate3D() {
+    requestAnimationFrame(animate3D);
+    core.rotation.y += 0.008;
+    wireframeSphere.rotation.x += 0.003;
+    hourglassTop.rotation.z += 0.01;
+    hourglassBot.rotation.z -= 0.01;
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate3D();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener('beforeunload', () => {
+    renderer.dispose();
+    core.geometry.dispose();
+    core.material.dispose();
+  });
+
+  // ---------- GLOBAL STATE (PERFORMANCE & SAFETY) ----------
+  let directoryHandle = null;
+  let logFileHandle = null;
+  let tailBuffer = [];         // efficient array storage
+  let mountRootName = "none";
+  const tailDiv = document.getElementById('tailDisplay');
+  const localhostChatDiv = document.getElementById('localhostChat');
+  const mountStatusSpan = document.getElementById('mountStatus');
+  const fileStatsSpan = document.getElementById('fileStats');
+  let speechEnabled = true;
+  let recognition = null;
+  let synth = window.speechSynthesis;
+
+  // throttle for click events (avoid spam)
+  let lastClickLog = 0;
+  let lastKeyLog = 0;
+
+  function updateTailUI() {
+    tailDiv.innerText = tailBuffer.join('');
+    tailDiv.scrollTop = tailDiv.scrollHeight;
+    if (tailBuffer.join('').length > 2_500_000) {
+      tailBuffer = tailBuffer.slice(-1800); // keep last ~1.8M chars
+    }
+  }
+
+  // middle chat (fast scroll, no smooth scrolling storm)
+  function appendToLocalhostChat(message, type) {
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble bubble-${type}`;
+    const timestamp = new Date().toLocaleTimeString();
+    bubble.innerHTML = `<span style="font-size:0.55rem; opacity:0.7;">[${timestamp}]</span> ${message}`;
+    localhostChatDiv.appendChild(bubble);
+    localhostChatDiv.scrollTop = localhostChatDiv.scrollHeight;
+    while (localhostChatDiv.children.length > 400) localhostChatDiv.removeChild(localhostChatDiv.firstChild);
+  }
+
+  // append to all: memory + middle chat + disk (with proper append)
+  function appendToAll(source, text, bubbleType = "system", isFile = false) {
+    const timestampStr = new Date().toLocaleString();
+    let entry = `[${timestampStr}] [${source}] ${text}\n`;
+    if (isFile) entry = `📄 [FILE: ${source}] ${text}\n`;
+    tailBuffer.push(entry);
+    updateTailUI();
+
+    let chatMsg = `[${source}] ${text}`;
+    if (isFile) chatMsg = `📄 FILE ${source}: ${text.substring(0, 180)}${text.length > 180 ? '…' : ''}`;
+    appendToLocalhostChat(chatMsg, bubbleType);
+
+    if (logFileHandle) writeToDiskLog(entry);
+  }
+
+  // CORRECT APPEND using seek
+  async function writeToDiskLog(entry) {
+    if (!logFileHandle) return;
+    try {
+      const file = await logFileHandle.getFile();
+      const writable = await logFileHandle.createWritable({ keepExistingData: true });
+      await writable.seek(file.size);
+      await writable.write(entry);
+      await writable.close();
+    } catch (e) {
+      console.warn("disk write failed", e);
+    }
+  }
+
+  // ----- SAFE RECURSIVE FOLDER SCANNER (skip binaries, huge files, dangerous folders) -----
+  const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '__pycache__', '.next', '.venv']);
+  const MAX_FILE_SIZE = 1_048_576; // 1MB
+  const TEXT_EXTS = new Set(['txt','js','html','css','json','md','log','xml','yaml','yml','toml','ini','cfg','conf','csv','py','rb','java','c','cpp','ts','jsx','tsx','sh','bash','ps1']);
+
+  async function scanFolderAndAppend(handle, currentPath = "") {
+    let fileCount = 0;
+    const entries = [];
+    for await (const entry of handle.values()) entries.push(entry);
+    for (const entry of entries) {
+      const path = currentPath ? `${currentPath}/${entry.name}` : entry.name;
+      if (entry.kind === 'directory') {
+        if (SKIP_DIRS.has(entry.name)) continue;
+        fileCount += await scanFolderAndAppend(entry, path);
+      } else {
+        const ext = entry.name.split('.').pop().toLowerCase();
+        if (TEXT_EXTS.has(ext)) {
+          try {
+            const file = await entry.getFile();
+            if (file.size > MAX_FILE_SIZE) {
+              appendToAll("SKIP", `${path} (size ${(file.size/1024/1024).toFixed(1)}MB >1MB)`, "system");
+              continue;
+            }
+            const content = await file.text();
+            if (content && content.trim()) {
+              const preview = content.length > 800 ? content.slice(0,800) + "… [trimmed]" : content;
+              appendToAll(path, preview, "file", true);
+              fileCount++;
+            }
+          } catch (e) { /* ignore unreadable */ }
+        }
+      }
+    }
+    return fileCount;
+  }
+
+  async function fullFolderResync() {
+    if (!directoryHandle) {
+      appendToAll("SYSTEM", "No folder mounted. Click MOUNT CORE FOLDER.", "system");
+      return;
+    }
+    appendToAll("DRAGON", "⟳ Rescanning mounted folder (skipping node_modules, .git, large files)…", "system");
+    const newFiles = await scanFolderAndAppend(directoryHandle);
+    fileStatsSpan.innerText = `📁 files: ${newFiles}`;
+    appendToAll("DRAGON", `✅ Resync done. ${newFiles} text files added.`, "system");
+  }
+
+  // MOUNT FOLDER
+  document.getElementById('mountFolderBtn').onclick = async () => {
+    if (!window.showDirectoryPicker) {
+      appendToAll("ERROR", "Folder API not supported in this browser. Use Chrome/Edge.", "system");
+      return;
+    }
+    try {
+      const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+      directoryHandle = dir;
+      mountRootName = dir.name;
+      logFileHandle = await directoryHandle.getFileHandle('astrix_dragon_tail.json', { create: true });
+      const header = `# DRAGON TAIL MOUNTED ${mountRootName} at ${new Date()}\n`;
+      const writable = await logFileHandle.createWritable({ keepExistingData: false });
+      await writable.write(header);
+      await writable.close();
+      logFileHandle = await directoryHandle.getFileHandle('astrix_dragon_tail.json', { create: true });
+
+      mountStatusSpan.innerHTML = `✅ MOUNTED: ${mountRootName}`;
+      appendToAll("SYSTEM", `🐉 Mounted folder: ${mountRootName} — eternal log active.`, "system");
+      const fileCount = await scanFolderAndAppend(directoryHandle);
+      fileStatsSpan.innerText = `📁 files: ${fileCount}`;
+      appendToAll("SYSTEM", `📂 Initial scan: ${fileCount} text files absorbed.`, "system");
+    } catch (err) {
+      appendToAll("ERROR", `Mount failed: ${err.message}`, "system");
+    }
+  };
+
+  document.getElementById('refreshTailBtn').onclick = async () => {
+    if (directoryHandle) await fullFolderResync();
+    else appendToAll("SYSTEM", "No folder mounted.", "system");
+  };
+  document.getElementById('clearTailBtn').onclick = () => {
+    tailBuffer = [];
+    updateTailUI();
+    appendToLocalhostChat("🧹 Dragon tail UI cleared (disk remains).", "system");
+  };
+  document.getElementById('clearMiddleChatBtn').onclick = () => {
+    while (localhostChatDiv.firstChild) localhostChatDiv.removeChild(localhostChatDiv.firstChild);
+    appendToLocalhostChat("🧹 Localhost chat cleared.", "system");
+  };
+
+  // ---------- CAPTURE CLICK/KEY/PASTE (throttled + safe) ----------
+  function captureClick(e) {
+    const now = Date.now();
+    if (now - lastClickLog < 150) return;
+    lastClickLog = now;
+    let targetDesc = e.target.tagName;
+    if (e.target.id) targetDesc += "#" + e.target.id;
+    else if (e.target.className) targetDesc += "." + e.target.className;
+    appendToAll("CLICK", `[${targetDesc}] at (${e.clientX},${e.clientY})`, "user-action");
+  }
+
+  function captureKeydown(e) {
+    const target = e.target;
+    // never log password fields or API key field
+    if (target.tagName === 'INPUT' && (target.type === 'password' || target.id === 'geminiKey')) return;
+    const now = Date.now();
+    if (now - lastKeyLog < 50) return; // throttle
+    lastKeyLog = now;
+    let keyRep = e.key === ' ' ? 'Space' : e.key;
+    appendToAll("KEY", `'${keyRep}' (${e.code})`, "user-action");
+  }
+
+  function capturePaste(e) {
+    const pasted = e.clipboardData?.getData('text') || '';
+    const short = pasted.length > 300 ? pasted.slice(0, 300) + "…" : pasted;
+    appendToAll("PASTE", `"${short}"`, "user-action");
+  }
+
+  document.addEventListener('click', captureClick);
+  document.addEventListener('keydown', captureKeydown);
+  document.addEventListener('paste', capturePaste);
+
+  // ---------- AI ENGINE (Gemini + fallback, with OPT-IN warning) ----------
+  let apiKeyMemory = "";
+  const geminiInput = document.getElementById('geminiKey');
+
+  async function askAI(question) {
+    if (!question.trim()) return "…";
+    const rawKey = geminiInput.value.trim();
+    if (!rawKey || rawKey.length < 10) {
+      return "🔮 [Local Oracle] " + ["The Dragon whispers…", "Actions echo in triaxial sphere.", "Folder holds many secrets."][Math.floor(Math.random() * 3)] + ` — "${question.slice(0, 60)}"`;
+    }
+    if (apiKeyMemory !== rawKey && !confirm("Sending recent folder content & tail to Gemini API? May upload local data.")) {
+      return "⚠️ AI request cancelled. Provide API key again if you agree.";
+    }
+    apiKeyMemory = rawKey;
+    const tailContext = tailBuffer.join('').slice(-7000);
+    try {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${rawKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `You are ASTRIX DRAGON AI. Use this tail log (clicks, keys, file contents) to answer:\n${tailContext}\n\nUser: ${question}` }] }]
+        })
+      });
+      const data = await resp.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Gemini no answer.";
+    } catch (e) {
+      return `🌐 Network error: ${e.message}`;
+    }
+  }
+
+  // right panel chat + broadcast to middle chat
+  const chatMessagesDiv = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+
+  function addAIMessage(role, text) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = role === 'user' ? 'msg-user' : 'msg-ai';
+    msgDiv.innerText = text;
+    chatMessagesDiv.appendChild(msgDiv);
+    chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    if (role === 'ai' && speechEnabled && synth) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      synth.speak(utterance);
+    }
+  }
+
+  async function handleUserMessage(msg) {
+    if (!msg.trim()) return;
+    addAIMessage('user', msg);
+    appendToAll("CHAT_USER", msg, "user-ai");
+    const thinkingDiv = document.createElement('div');
+    thinkingDiv.className = 'msg-ai';
+    thinkingDiv.textContent = '🐉 thinking...';
+    chatMessagesDiv.appendChild(thinkingDiv);
+    chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    const aiReply = await askAI(msg);
+    thinkingDiv.remove();
+    addAIMessage('ai', aiReply);
+    appendToAll("AI_RESPONSE", aiReply, "ai");
+  }
+
+  document.getElementById('sendChatBtn').onclick = () => {
+    const val = chatInput.value.trim();
+    if (val) {
+      chatInput.value = '';
+      handleUserMessage(val);
+    }
+  };
+  chatInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') document.getElementById('sendChatBtn').click();
+  });
+
+  // ---------- VOICE (stable) ----------
+  function initSpeech() {
+    const SpeechRecog = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecog) {
+      appendToLocalhostChat("⚠️ Speech not supported", "system");
+      return null;
+    }
+    const recog = new SpeechRecog();
+    recog.lang = 'en-US';
+    recog.interimResults = false;
+    recog.continuous = false;
+    recog.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      chatInput.value = transcript;
+      handleUserMessage(transcript);
+    };
+    recog.onerror = (e) => {
+      appendToLocalhostChat(`🎤 Voice error: ${e.error}`, "system");
+    };
+    return recog;
+  }
+
+  document.getElementById('voiceInputBtn').onclick = () => {
+    if (!recognition) recognition = initSpeech();
+    if (recognition) {
+      try {
+        recognition.start();
+        appendToLocalhostChat("🎤 Listening... speak now.", "system");
+      } catch (e) { /* already started */ }
+    } else {
+      appendToLocalhostChat("Voice not available", "system");
+    }
+  };
+
+  document.getElementById('speakToggleBtn').onclick = () => {
+    speechEnabled = !speechEnabled;
+    const btn = document.getElementById('speakToggleBtn');
+    btn.style.opacity = speechEnabled ? "1" : "0.5";
+    if (speechEnabled) synth?.speak(new SpeechSynthesisUtterance("Voice online."));
+    appendToLocalhostChat(`🔊 Speech output ${speechEnabled ? "ENABLED" : "DISABLED"}`, "system");
+  };
+
+  // optional network monitor (minimal noise)
+  const origFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const url = args[0];
+    if (typeof url === 'string' && (url.includes('googleapis') || url.includes('generativelanguage'))) {
+      appendToAll("NETWORK", `🌐 AI request to ${url.substring(0, 80)}`, "system");
+    }
+    return origFetch.apply(this, args);
+  };
+
+  // welcome message
+  setTimeout(() => {
+    appendToAll("DRAGON_INIT", "PERFECT EDITION: safe append, throttled events, no password leak, folder skip, large file safe. Mount folder to absorb its soul.", "system");
+  }, 300);
+</script>
+</body>
+</html>
